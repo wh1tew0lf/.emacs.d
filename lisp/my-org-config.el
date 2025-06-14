@@ -7,8 +7,11 @@
 (when (memq window-system '(mac ns x))
   (exec-path-from-shell-initialize))
 
+(setq org-agenda-start-on-weekday 1) ;; Start from Monday
+(setq calendar-week-start-day 1) ;; Start from Monday
 (setq org-log-done 'time) ;; use TODO="DONE"&CLOSED>="<-1w>"
 (setq org-fontify-done-headline t)
+(setq org-export-with-toc nil)
 (set-face-attribute 'org-agenda-done nil :strike-through t)
 (set-face-attribute 'org-done nil :strike-through t)
 (set-face-attribute 'org-headline-done nil
@@ -21,7 +24,7 @@
  :init
  (setq org-roam-v2-ack t)
  :custom
- (org-roam-directory "~/Documents/zettelkasten/wissen")
+ (org-roam-directory "~/Documents/zettelkasten")
  (org-roam-complete-everywhere)
  :bind (("C-c n l" . org-roam-buffer-toggle)
 	("C-c n f" . org-roam-node-find)
@@ -50,6 +53,11 @@
 			      org-highest-priority ?A
 			      org-default-priority ?E
 			      org-lowest-priority ?F)
+			     (setq org-priority-faces '((?A . (:foreground "red"))
+							(?B . (:foreground "#eccc87"))
+							(?C . (:foreground "#dab893"))
+							(?D . (:foreground "#c6a1a2"))
+							(?E . (:foreground "#b58dae"))))
 			     (auto-fill-mode -1))))
 
 ;; TODO

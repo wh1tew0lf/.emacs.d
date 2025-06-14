@@ -290,7 +290,7 @@
         ac-js2
         ac-php
         auto-complete
-		autopair
+	autopair
         cl-lib
         dedicated
         dired+
@@ -312,7 +312,6 @@
         ;yascroll
 	use-package
         visual-fill-column
-        vlf
         web-mode))
 
 (require 'el-get-elpa)
@@ -371,11 +370,11 @@
 (global-unset-key (kbd "C-e"))
 (global-set-key (kbd "C-e") 'uncomment-region)
 
-(require 'highlight)
-(global-unset-key (kbd "C-x y"))
-(global-set-key (kbd "C-x y") 'hlt-highlight)
-(global-unset-key (kbd "M-y"))
-(global-set-key (kbd "M-y") 'hlt-unhighlight-region)
+;(require 'highlight)
+;(global-unset-key (kbd "C-x y"))
+;(global-set-key (kbd "C-x y") 'hlt-highlight)
+;(global-unset-key (kbd "M-y"))
+;(global-set-key (kbd "M-y") 'hlt-unhighlight-region)
 
 (global-set-key (kbd "<backtab>") 'un-indent-by-removing-4-spaces)
 
