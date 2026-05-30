@@ -113,7 +113,7 @@
 
 (define-key global-map (kbd "<S-down-mouse-1>") 'mouse-save-then-kill)
 
-;;(set-face-attribute 'default nil :font "Ubuntu Mono")
+(set-face-attribute 'default nil :font "Ubuntu Mono" :height 160)
 
 ;; TlwgTypewriter
 ;; Ubuntu Mono
@@ -397,9 +397,9 @@
 (setq scroll-conservatively 10000)
 (setq scroll-margin 1)
 
-(load-file (expand-file-name "~/.emacs.d/lisp/my-sbcl-config.el"))
-(load-file (expand-file-name "~/.emacs.d/lisp/my-dev-config.el"))
-(load-file (expand-file-name "~/.emacs.d/lisp/my-web-config.el"))
+;(load-file (expand-file-name "~/.emacs.d/lisp/my-sbcl-config.el"))
+;(load-file (expand-file-name "~/.emacs.d/lisp/my-dev-config.el"))
+;(load-file (expand-file-name "~/.emacs.d/lisp/my-web-config.el"))
 (load-file (expand-file-name "~/.emacs.d/lisp/my-org-config.el"))
 (load-file (expand-file-name "~/.emacs.d/lisp/my-tabbar-config.el"))
 (load-file (expand-file-name "~/.emacs.d/lisp/my-speedbar-config.el"))
