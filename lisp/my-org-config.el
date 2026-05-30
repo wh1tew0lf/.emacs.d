@@ -74,3 +74,69 @@
 			    (add-to-list 'org-export-latex-packages-alist '("" "cmap" t))
 			    (add-to-list 'org-export-latex-packages-alist '("english,russian" "babel" t))
 			    )))
+
+(defun my/org-roam-insert-missing-nodes ()
+  "Находит все узлы org-roam, которых нет в текущем буфере, и вставляет их списком.
+Функция использует базу данных org-roam для поиска ID, отсутствующих в тексте."
+  (interactive)
+  (unless (fboundp 'org-roam-node-list)
+    (error "Org-roam не загружен. Пожалуйста, убедитесь, что (require 'org-roam) выполнен."))
+  
+  (let* ((current-buffer-text (buffer-string))
+         ;; Получаем список всех узлов из базы данных org-roam
+         (all-nodes (org-roam-node-list))
+         ;; Фильтруем узлы, ID которых не встречается в тексте текущего буфера
+         (missing-nodes (seq-filter 
+                         (lambda (node) 
+                           (let ((id (org-roam-node-id node)))
+                             (not (string-match-p (concat "id:" id) current-buffer-text))))
+                         all-nodes))
+         ;; Форматируем результат в виде списка ссылок org-roam
+         (formatted-list (mapconcat 
+                          (lambda (node) 
+                            (format "- [[id:%s][%s]]" 
+                                    (org-roam-node-id node) 
+                                    (org-roam-node-title node)))
+                          missing-nodes 
+                          "\n")))
+    (if (not missing-nodes)
+        (message "✅ Все заметки уже есть в индексе!")
+      (progn
+        (insert "\n** Пропущенные заметки\n")
+        (insert formatted-list)
+        (insert "\n")
+        (message "📝 Вставлено %d пропущенных заметок." (length missing-nodes))))))
+
+(global-set-key (kbd "C-c n m") 'my/org-roam-insert-missing-nodes)
+
+(defun my/org-roam-delete-current-node ()
+  "Delete the current org-roam node."
+  (interactive)
+  (let ((node (org-roam-node-at-point)))
+    (if (not node)
+        (message "No org-roam node found at point.")
+      (if (yes-or-no-p (format "Delete node '%s'? " (org-roam-node-title node)))
+          (progn
+            (delete-file (org-roam-node-file node))
+            (org-roam-db-sync)
+            (message "Node '%s' deleted." (org-roam-node-title node)))
+        (message "Deletion cancelled.")))))
+
+(defun my/org-roam-delete-any-node ()
+  "Select and delete an org-roam node."
+  (interactive)
+  (let* ((nodes (org-roam-node-list))
+         (node-titles (mapcar (lambda (n) (org-roam-node-title n)) nodes))
+         (selected-title (completing-read "Select node to delete: " node-titles))
+         (node (seq-find (lambda (n) (string= (org-roam-node-title n) selected-title)) nodes)))
+    (if (not node)
+        (message "Node not found.")
+      (if (yes-or-no-p (format "Delete node '%s'? " (org-roam-node-title node)))
+          (progn
+            (delete-file (org-roam-node-file node))
+            (org-roam-db-sync)
+            (message "Node '%s' deleted." (org-roam-node-title node)))
+        (message "Deletion cancelled.")))))
+
+(global-set-key (kbd "C-c n d") 'my/org-roam-delete-current-node)
+(global-set-key (kbd "C-c n D") 'my/org-roam-delete-any-node)
