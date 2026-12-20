@@ -196,7 +196,13 @@
 (setq org-todo-keywords
       '((sequence "TODO(t)" "NEXT(n)" "WAITING(w@/!)" "SOMEDAY(s)"
                   "|" "DONE(d!)" "CANCELLED(c@)")))
+
 (setq org-stuck-projects '("+project/-DONE-CANCELLED-SOMEDAY" ("NEXT") nil ""))
+
 (setq org-agenda-custom-commands
-      '(("n" "Сейчас" ((agenda "" ((org-agenda-span 1))) (todo "NEXT") (stuck "")))))
+      '(("n" "Сейчас"
+         ((agenda "" ((org-agenda-span 1)))
+          (todo "NEXT")
+          (stuck ""))
+         ((org-use-tag-inheritance nil)))))
 
