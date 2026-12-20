@@ -1,3 +1,40 @@
+(defun my-org-file (name)
+  "Вернуть полный путь к файлу NAME в `my-zettel-dir`."
+  (expand-file-name name my-zettel-dir))
+  
+(defvar my-org-inbox-file (my-org-file "20240103192239-список_входящего.org"))
+(defvar my-org-tasks-file (my-org-file "20240103192301-список_задач.org"))
+(defvar my-org-someday-file (my-org-file "20261220165752-когда_нибудь.org"))
+(setq org-archive-location (my-org-file "20261220170825-архив_задач.org::datetree/"))
+
+(setq org-agenda-files (list my-org-tasks-file my-org-inbox-file))
+                             
+(setq org-refile-targets `((org-agenda-files :maxlevel . 2)
+        (,my-org-someday-file :maxlevel . 1))
+      org-refile-use-outline-path 'file
+      org-outline-path-complete-in-steps nil
+      org-refile-allow-creating-parent-nodes 'confirm)
+      
+(defun my-org-archive-safe ()
+  "Архивировать поддерево, только если внутри нет незакрытых задач."
+  (interactive)
+  (let ((current-prefix-arg '(4)))
+    (call-interactively #'org-archive-subtree)))
+
+(defun my-org-archive-done ()
+  "Архивировать все DONE в текущем файле."
+  (interactive)
+  (org-map-entries
+   (lambda ()
+     (org-archive-subtree)
+     (setq org-map-continue-from
+           (org-element-property :begin (org-element-at-point))))
+   "/DONE" 'file))
+
+(with-eval-after-load 'org
+  (define-key org-mode-map (kbd "C-c A") #'my-org-archive-safe)
+  (define-key org-mode-map (kbd "C-c D") #'my-org-archive-done))
+
 (org-babel-do-load-languages
  'org-babel-load-languages
  '((python . t)
@@ -17,14 +54,14 @@
 (set-face-attribute 'org-headline-done nil
                     :strike-through t
                     :foreground "light gray")
-
+  
 (use-package
  org-roam
  :ensure t
  :init
  (setq org-roam-v2-ack t)
  :custom
- (org-roam-directory "~/Documents/zettelkasten")
+ (org-roam-directory my-zettel-dir)
  (org-roam-complete-everywhere)
  :bind (("C-c n l" . org-roam-buffer-toggle)
 	("C-c n f" . org-roam-node-find)
@@ -140,3 +177,26 @@
 
 (global-set-key (kbd "C-c n d") 'my/org-roam-delete-current-node)
 (global-set-key (kbd "C-c n D") 'my/org-roam-delete-any-node)
+
+(defun my/capture-inbox ()
+  "Сразу открыть захват задачи во Входящие."
+  (interactive)
+  (org-capture nil "i"))
+
+(global-set-key (kbd "C-c c") #'my/capture-inbox)
+
+(setq org-capture-templates
+      '(("i" "Входящие" entry
+         (file+headline (lambda ()
+                          (seq-find (lambda (f) (string-match-p "список_входящего" f))
+                                    org-agenda-files))
+                        "Список входящего")
+         "* TODO %?\n")))
+         
+(setq org-todo-keywords
+      '((sequence "TODO(t)" "NEXT(n)" "WAITING(w@/!)" "SOMEDAY(s)"
+                  "|" "DONE(d!)" "CANCELLED(c@)")))
+(setq org-stuck-projects '("+project/-DONE-CANCELLED-SOMEDAY" ("NEXT") nil ""))
+(setq org-agenda-custom-commands
+      '(("n" "Сейчас" ((agenda "" ((org-agenda-span 1))) (todo "NEXT") (stuck "")))))
+
