@@ -1,7 +1,7 @@
 (require 'sr-speedbar)
 (global-unset-key (kbd "C-c s"))
 (global-set-key (kbd "C-c s") 'sr-speedbar-toggle)
-(global-set-key (kbd "C-x C-l") '(lambda ()
+(global-set-key (kbd "C-x C-l") #'(lambda ()
 				   (interactive)
 				   (set 'speedbar-update-flag nil)
 				   (sr-speedbar-refresh-turn-off)))

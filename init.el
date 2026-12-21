@@ -54,6 +54,25 @@
 (my/local-file-ensure)
 (load my/local-file 'noerror 'nomessage)
 
+;; Пакеты: только встроенный package.el (GNU ELPA + MELPA). el-get больше не используется.
+(require 'package)
+(add-to-list 'package-archives '("melpa" . "https://melpa.org/packages/") t)
+(setq package-enable-at-startup nil)
+(package-initialize)
+
+;; На новой машине при первом запуске доставить всё нужное (нужна сеть), дальше сеть не нужна.
+(defvar my/packages
+  '(use-package corfu helm tabbar sr-speedbar multiple-cursors highlight dedicated
+    markdown-mode exec-path-from-shell org-roam))
+(let (missing)
+  (dolist (pkg my/packages)
+    (unless (package-installed-p pkg)
+      (push pkg missing)))
+  (when missing
+    (package-refresh-contents)
+    (dolist (pkg (nreverse missing))
+      (package-install pkg))))
+
 (require 'color-theme)
 (color-theme-initialize)
 (color-theme-my-test)
@@ -243,6 +262,7 @@
 (global-set-key (kbd "M-.") 'find-current-tag)
 
 (global-unset-key (kbd "C-$"))
+(require 'dedicated)
 (global-set-key (kbd "C-$") 'dedicated-mode)
 
 (global-unset-key (kbd "C-b"))
@@ -302,69 +322,6 @@
 			      (interactive)
 			      (kill-buffer)))
 
-;;el-get
-(add-to-list 'load-path "~/.emacs.d/el-get/el-get")
-(unless (require 'el-get nil 'noerror)
-  (with-current-buffer
-      (url-retrieve-synchronously
-       "https://raw.github.com/dimitri/el-get/master/el-get-install.el")
-    (goto-char (point-max))
-    (eval-print-last-sexp)))
-(setq with-editor-file-name-history-exclude 1) ;;something for magit
-
-(add-to-list 'el-get-sources '(:name dash :type elpa))
-(add-to-list 'el-get-sources '(:name s :type elpa))
-(add-to-list 'el-get-sources '(:name f :type elpa))
-(add-to-list 'el-get-sources '(:name yasnippet :type elpa))
-(add-to-list 'el-get-sources '(:name exec-path-from-shell :type elpa))
-
-(setq my:el-get-packages
-      '(ac-html
-        ac-js2
-        ac-php
-        auto-complete
-	autopair
-        cl-lib
-        dedicated
-        dired+
-        exec-path-from-shell
-        git-modes
-        helm
-        highlight
-        js2-mode
-        json-mode
-        ;magit
-        multiple-cursors
-        markdown-mode
-        php-mode
-        php-mode-improved
-        popup
-        sr-speedbar
-        switch-window
-        tabbar
-        ;yascroll
-	use-package
-        visual-fill-column
-        web-mode))
-
-(require 'el-get-elpa)
-;; elpa
-(add-to-list 'package-archives '("elpa" . "http://tromey.com/elpa/") t)
-(add-to-list 'package-archives '("melpa" . "http://melpa.org/packages/") t)
-(add-to-list 'package-archives '("gnu" . "http://elpa.gnu.org/packages/") t)
-(add-to-list 'package-archives '("marmalade" . "http://marmalade-repo.org/packages/") t)
-;; end-elpa
-(add-to-list 'el-get-recipe-path "~/.emacs.d/el-get-user/recipes")
-(el-get 'sync my:el-get-packages)
-
-;; (el-get-elpa-build-local-recipes)
-;;el-get end
-
-(require 'package)
-(setq package-enable-at-startup nil)
-(package-initialize)
-
-
 (setq default-major-mode 'text-mode)
 
 (global-set-key (kbd "<f9>") 'compile)
@@ -388,15 +345,16 @@
 (global-set-key (kbd "C-<") 'mc/mark-previous-like-this)
 (global-set-key (kbd "C-c C-a") 'mc/mark-all-like-this)
 
-(require 'auto-complete-config)
-(add-to-list 'ac-dictionary-directories "~/.emacs.d/ac-dict")
-(setq ac-comphist-file (expand-file-name "my-ac-comphist.dat" user-emacs-directory))
-(ac-config-default)
-(setq ac-menu-height 20)
-
-(require 'fuzzy)
-(setf ac-use-fuzzy t)
-(setq ac-auto-start nil)
+;; Дополнение через completion-at-point (org-roam: внутри [[...; M-/ -- слова из открытых буферов)
+;; с выпадающим списком corfu. auto-complete удалён.
+(use-package corfu
+  :ensure t
+  :custom
+  (corfu-auto t)
+  (corfu-auto-delay 0.15)
+  :init
+  (setq completion-styles '(basic substring))
+  (global-corfu-mode 1))
 
 (global-unset-key (kbd "C-/"))
 (global-set-key (kbd "C-/") 'comment-line)
