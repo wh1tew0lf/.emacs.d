@@ -56,17 +56,18 @@
  '(speedbar-highlight-face ((t (:background "#323a43"))))
  '(speedbar-selected-face ((t (:weight bold :background "#343d46" :foreground "#d1e1e8" :underline nil))))
  '(speedbar-tag-face ((t (:foreground "yellow"))))
- ;; Tabbar
- '(tabbar-default ((t (:background "#1c1f26" :foreground "#65737f"
-                     :box (:line-width 1 :color "#1c1f26" :style nil)))))
- '(tabbar-unselected ((t (:background "#1c1f26" :foreground "#65737f"
-                       :box (:line-width 5 :color "#1c1f26" :style nil)))))
- '(tabbar-selected ((t (:background "#2b303b" :foreground "#dfe1e8"
-                     :box (:line-width 5 :color "#2b303b" :style nil)))))
- '(tabbar-highlight ((t (:background "#323a43" :foreground "#dfe1e8" :underline nil
-                      :box (:line-width 5 :color "#323a43" :style nil)))))
- '(tabbar-button ((t (:box (:line-width 1 :color "#1c1f26" :style nil)))))
- '(tabbar-separator ((t (:background "#1c1f26" :height 0.6)))))
+  ;; Tab line (вкладки открытых буферов)
+  '(tab-line ((t (:background "#1c1f26" :foreground "#65737f" :height 0.9))))
+  '(tab-line-tab ((t (:background "#1c1f26" :foreground "#65737f"))))
+  '(tab-line-tab-inactive ((t (:background "#1c1f26" :foreground "#65737f"
+                            :box (:line-width 2 :color "#1c1f26" :style nil)))))
+  '(tab-line-tab-inactive-alternate ((t (:background "#1c1f26" :foreground "#65737f"
+                                       :box (:line-width 2 :color "#1c1f26" :style nil)))))
+  '(tab-line-tab-current ((t (:background "#2b303b" :foreground "#dfe1e8"
+                          :box (:line-width 2 :color "#2b303b" :style nil)))))
+  '(tab-line-highlight ((t (:background "#323a43" :foreground "#dfe1e8"))))
+  '(tab-line-tab-modified ((t (:background "#1c1f26" :foreground "#c6a1a2"
+                            :box (:line-width 2 :color "#1c1f26" :style nil))))))
 
 (provide-theme 'my)
 

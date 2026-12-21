@@ -158,17 +158,6 @@
   (save-some-buffers t))
 (global-set-key (kbd "C-S-s") 'my-save-modified-buffers)
 
-
-;; Called each time the modification state of the buffer changed.
-(defun ztl-modification-state-change ()
-  (tabbar-set-template tabbar-current-tabset nil)
-  (tabbar-display-update))
-
-;; First-change-hook is called BEFORE the change is made.
-(defun ztl-on-buffer-modification ()
-  (set-buffer-modified-p t)
-  (ztl-modification-state-change))
-
 (defun un-indent-by-removing-4-spaces ()
   "remove 4 spaces from beginning of of line"
   (interactive)

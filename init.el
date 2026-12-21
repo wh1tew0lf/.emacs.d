@@ -123,7 +123,7 @@
 
 ;; На новой машине при первом запуске доставить всё нужное (нужна сеть), дальше сеть не нужна.
 (defvar my/packages
-  '(use-package vertico consult orderless marginalia corfu tabbar sr-speedbar
+  '(use-package vertico consult orderless marginalia corfu sr-speedbar
     multiple-cursors highlight dedicated markdown-mode org-roam))
 ;; Свежие версии этих пакетов требуют Emacs 29.1, а старых в MELPA/GNU ELPA нет:
 ;; на более старых Emacs ставим последние совместимые одним файлом из репозитория.
@@ -451,7 +451,7 @@
 (setq scroll-margin 1)
 
 (my/load "my-org-config")
-(my/load "my-tabbar-config")
+(my/load "my-tab-line-config")
 (my/load "my-speedbar-config")
 (my/load "my-vertico-config")
 
