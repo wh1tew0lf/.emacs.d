@@ -29,11 +29,72 @@
      (org-archive-subtree)
      (setq org-map-continue-from
            (org-element-property :begin (org-element-at-point))))
-   "/DONE" 'file))
+    "/DONE" 'file))
+
+(defconst my-org-someday-heading "Когда-нибудь"
+  "Заголовок в файле «когда_нибудь», под которым лежат отложенные задачи.")
+
+(defun my/org-todo-someday (state)
+  "Перевести задачу в состояние STATE (или обратно в TODO, если оно уже такое)."
+  (org-todo (if (equal (org-get-todo-state) state) "TODO" state)))
+
+(defun my-org-move-someday ()
+  "Перенести все SOMEDAY из текущего файла в «когда_нибудь» (под заголовок `my-org-someday-heading')."
+  (interactive)
+  (unless (file-exists-p my-org-someday-file)
+    (error "Нет файла %s" my-org-someday-file))
+  (let ((moved 0)
+        ;; не трогать буфер обмена и историю kill-ring
+        (kill-ring (list ""))
+        (kill-ring-yank-pointer nil)
+        (interprogram-cut-function nil)
+        (interprogram-paste-function nil))
+    (setq kill-ring-yank-pointer kill-ring)
+    (org-map-entries
+     (lambda ()
+       (org-cut-subtree)
+       (with-current-buffer (find-file-noselect my-org-someday-file)
+         (goto-char (point-min))
+         (if (re-search-forward (concat "^\\*[ \t]+" (regexp-quote my-org-someday-heading) "[ \t]*$") nil t)
+             (org-end-of-subtree t t)
+           (goto-char (point-max)))
+         (org-paste-subtree 2))
+       (setq moved (1+ moved)))
+     ;; соответствие -- только статус, а не слово SOMEDAY в тексте заголовка
+     "TODO=\"SOMEDAY\"" 'file)
+    (when (> moved 0)
+      (save-buffer)
+      (with-current-buffer (find-file-noselect my-org-someday-file) (save-buffer)))
+    (message "Перенесено в «когда_нибудь»: %d" moved)))
+
+(defun my/org-toggle-someday ()
+  "Перевести задачу в SOMEDAY (повторно -- обратно в TODO).
+С C-u -- перенести все SOMEDAY текущего файла в «когда_нибудь»."
+  (interactive)
+  (if current-prefix-arg
+      (my-org-move-someday)
+    (my/org-todo-someday "SOMEDAY")))
+
+(defun my/org-agenda-toggle-someday ()
+  "В agenda: перевести задачу в SOMEDAY (повторно -- обратно в TODO)."
+  (interactive)
+  (let ((marker (org-get-at-bol 'org-marker)))
+    (unless (and marker (marker-buffer marker))
+      (user-error "В этой строке нет задачи"))
+    (org-with-remote-undo (marker-buffer marker)
+      (with-current-buffer (marker-buffer marker)
+        (goto-char marker)
+        (my/org-todo-someday "SOMEDAY"))
+      (org-agenda-redo t))))
 
 (with-eval-after-load 'org
   (define-key org-mode-map (kbd "C-c A") #'my-org-archive-safe)
-  (define-key org-mode-map (kbd "C-c D") #'my-org-archive-done))
+  (define-key org-mode-map (kbd "C-c D") #'my-org-archive-done)
+  (define-key org-mode-map (kbd "C-c S") #'my/org-toggle-someday))
+
+;; S в agenda была занята восходом/закатом (M-x org-agenda-sunrise-sunset)
+(with-eval-after-load 'org-agenda
+  (define-key org-agenda-mode-map "S" #'my/org-agenda-toggle-someday))
 
 (org-babel-do-load-languages
  'org-babel-load-languages
