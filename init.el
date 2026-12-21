@@ -338,7 +338,7 @@
 			      (interactive)
 			      (kill-buffer)))
 
-(setq major-mode 'text-mode)
+(setq-default major-mode 'text-mode) ; файлы неизвестного типа открывались в fundamental-mode: setq не менял умолчание
 
 (global-set-key (kbd "<f9>") 'compile)
 (global-set-key [f11] 'toggle-fullscreen)
