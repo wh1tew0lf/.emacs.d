@@ -63,8 +63,10 @@
 	:map org-mode-map
 	("C-M-i" . completion-at-point))
  :config
- (org-roam-setup)
- (setq org-roam-mode-section-functions
+  (org-roam-setup)
+  ;; Секция unlinked-references работает только с ripgrep (rg): без него она молча
+  ;; не показывается. Поставить: M-x my/install-ripgrep (мастер предлагает при первом запуске).
+  (setq org-roam-mode-section-functions
        (list #'org-roam-backlinks-section
 	     #'org-roam-reflinks-section
 	     #'org-roam-unlinked-references-section

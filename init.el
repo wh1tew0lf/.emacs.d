@@ -53,12 +53,62 @@
       (with-temp-file my/local-file (insert content))
       (message "Создан %s" my/local-file))))
 
+;; Секции "Unlinked References" в org-roam нужен ripgrep (rg) -- без неё секция молча
+;; не показывается. Это системный пакет: ставится через pkexec (системный диалог пароля).
+(defconst my/ripgrep-install-buffer "*ripgrep-install*")
+
+(defun my/ripgrep-install-command ()
+  "Команда установки ripgrep для найденного пакетного менеджера."
+  (cond ((executable-find "apt-get") "apt-get update && apt-get install -y ripgrep")
+        ((executable-find "dnf") "dnf install -y ripgrep")
+        ((executable-find "pacman") "pacman -S --noconfirm ripgrep")
+        ((executable-find "zypper") "zypper --non-interactive install ripgrep")))
+
+(defun my/install-ripgrep--sentinel (proc event)
+  (when (string-prefix-p "finished" event)
+    (let ((ok (and (zerop (process-exit-status proc)) (executable-find "rg"))))
+      (with-current-buffer (process-buffer proc)
+        (goto-char (point-max))
+        (insert (if ok "\nГотово.\n" "\nНе получилось.\n")))
+      (message (if ok "ripgrep установлен" "ripgrep не установлен -- подробности в буфере %s")
+               (process-buffer proc)))))
+
+(defun my/install-ripgrep ()
+  "Установить ripgrep системным пакетом (нужны права администратора)."
+  (interactive)
+  (let ((cmd (my/ripgrep-install-command))
+        (pkexec (executable-find "pkexec"))
+        (sh (executable-find "sh")))
+    (cond ((executable-find "rg")
+           (message "ripgrep уже установлен: %s" (executable-find "rg")))
+          ((not cmd)
+           (message "Не нашёл пакетного менеджера -- установите ripgrep вручную"))
+          ((not (and pkexec sh))
+           (message "Нет pkexec -- выполните в терминале: sudo sh -c \"%s\"" cmd))
+          (t
+           (with-current-buffer (get-buffer-create my/ripgrep-install-buffer)
+             (erase-buffer)
+             (insert (format "$ pkexec sh -c %S\n\n" cmd)))
+           (unless noninteractive (pop-to-buffer my/ripgrep-install-buffer))
+           (make-process :name "ripgrep-install"
+                         :buffer my/ripgrep-install-buffer
+                         :command (list pkexec sh "-c" cmd)
+                         :sentinel #'my/install-ripgrep--sentinel)))))
+
+(defun my/first-run-checks ()
+  "Что нельзя поставить из package.el -- при первом запуске."
+  (unless (executable-find "rg")
+    (when (y-or-n-p (concat "Секции Unlinked References в org-roam нужен ripgrep. "
+                            "Установить сейчас (потребуется пароль администратора)? "))
+      (my/install-ripgrep))))
+
 (defun my/local-file-ensure ()
   "Предложить создать `my/local-file', если его ещё нет."
   (unless (or noninteractive (daemonp) (file-exists-p my/local-file))
     (when (and (file-exists-p my/local-template)
                (y-or-n-p (format "Файл %s не найден. Создать его? " my/local-file)))
-      (my/local-file-create))))
+      (my/local-file-create)
+      (my/first-run-checks))))
 
 (my/local-file-ensure)
 (load my/local-file 'noerror 'nomessage)
