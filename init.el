@@ -57,6 +57,8 @@
 ;; Пакеты: только встроенный package.el (GNU ELPA + MELPA). el-get больше не используется.
 (require 'package)
 (add-to-list 'package-archives '("melpa" . "https://melpa.org/packages/") t)
+;; Свежий magit-section (зависимость org-roam) требует transient новее встроенного в Emacs 29.
+(setq package-install-upgrade-built-in t)
 (setq package-enable-at-startup nil)
 (package-initialize)
 
@@ -362,15 +364,7 @@
 (global-unset-key (kbd "C-e"))
 (global-set-key (kbd "C-e") 'uncomment-region)
 
-;(require 'highlight)
-;(global-unset-key (kbd "C-x y"))
-;(global-set-key (kbd "C-x y") 'hlt-highlight)
-;(global-unset-key (kbd "M-y"))
-;(global-set-key (kbd "M-y") 'hlt-unhighlight-region)
-
 (global-set-key (kbd "<backtab>") 'un-indent-by-removing-4-spaces)
-
-(require 'markdown-mode)
 
 (add-hook 'shell-mode-hook 'my-shell-mode-hook)
 (defun my-shell-mode-hook ()
@@ -389,9 +383,6 @@
 (setq scroll-conservatively 10000)
 (setq scroll-margin 1)
 
-;(load-file (expand-file-name "~/.emacs.d/lisp/my-sbcl-config.el"))
-;(load-file (expand-file-name "~/.emacs.d/lisp/my-dev-config.el"))
-;(load-file (expand-file-name "~/.emacs.d/lisp/my-web-config.el"))
 (load-file (expand-file-name "~/.emacs.d/lisp/my-org-config.el"))
 (load-file (expand-file-name "~/.emacs.d/lisp/my-tabbar-config.el"))
 (load-file (expand-file-name "~/.emacs.d/lisp/my-speedbar-config.el"))

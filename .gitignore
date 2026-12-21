@@ -11,35 +11,6 @@ tramp
 # Org-mode
 .org-id-locations
 *_archive
-
-# flymake-mode
-*_flymake.*
-
-# eshell files
-/eshell/history
-/eshell/lastdir
-
-# elpa packages
-/elpa/
-
-# reftex files
-*.rel
-
-# AUCTeX auto folder
-/auto/
-
-# cask packages
-.cask/
-
-#Other git repositories
-/web-mode/
-/multiple-cursors.el/
-/vimpulse/
-/el-get/
-/ctags-5.8/*
-
-ac-comphist.dat
-my-ac-comphist.dat
 ido.last
 bookmarks
 network-security.data
@@ -49,3 +20,11 @@ org-roam.db
 /local.el
 /custom.el
 /eln-cache/
+
+# Установленные пакеты
+/elpa/
+/el-get/
+
+# eshell files
+/eshell/history
+/eshell/lastdir
