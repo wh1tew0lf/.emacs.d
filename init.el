@@ -123,16 +123,18 @@
 
 ;; На новой машине при первом запуске доставить всё нужное (нужна сеть), дальше сеть не нужна.
 (defvar my/packages
-  '(use-package corfu helm tabbar sr-speedbar multiple-cursors highlight dedicated
-    markdown-mode org-roam))
-;; Свежий corfu требует Emacs 29.1, а старых версий в MELPA/GNU ELPA нет:
-;; на более старых Emacs ставим последнюю совместимую одним файлом из репозитория.
-(defconst my/corfu-pinned-version "2.2")
+  '(use-package vertico consult orderless marginalia corfu tabbar sr-speedbar
+    multiple-cursors highlight dedicated markdown-mode org-roam))
+;; Свежие версии этих пакетов требуют Emacs 29.1, а старых в MELPA/GNU ELPA нет:
+;; на более старых Emacs ставим последние совместимые одним файлом из репозитория.
+;; (пакет . "последняя версия для Emacs 28.1")
+(defconst my/package-pins
+  '((corfu . "2.3") (vertico . "2.5") (consult . "2.8") (marginalia . "2.3")))
 
-(defun my/package-install-corfu-pinned ()
-  "Установить corfu версии `my/corfu-pinned-version' из репозитория."
-  (let ((file (expand-file-name (format "corfu-%s.el" my/corfu-pinned-version) temporary-file-directory)))
-    (url-copy-file (format "https://raw.githubusercontent.com/minad/corfu/%s/corfu.el" my/corfu-pinned-version)
+(defun my/package-install-pinned (pkg version)
+  "Установить пакет PKG версии VERSION из github.com/minad/PKG."
+  (let ((file (expand-file-name (format "%s-%s.el" pkg version) temporary-file-directory)))
+    (url-copy-file (format "https://raw.githubusercontent.com/minad/%s/%s/%s.el" pkg version pkg)
                    file t)
     (package-install-file file)))
 
@@ -143,12 +145,13 @@
   (when missing
     (package-refresh-contents)
     (dolist (pkg (reverse missing))
-      (if (not (and (eq pkg 'corfu) (version< emacs-version "29.1")))
-          (package-install pkg)
-        ;; Если не получилось -- конфиг работает и без corfu (дополнение в *Completions*)
-        (condition-case err
-            (my/package-install-corfu-pinned)
-          (error (display-warning 'my (format "corfu не установлен: %S" err))))))
+      (let ((pin (and (version< emacs-version "29.1") (assq pkg my/package-pins))))
+        (if (not pin)
+            (package-install pkg)
+          ;; Если не получилось -- конфиг работает и без пакета
+          (condition-case err
+              (my/package-install-pinned pkg (cdr pin))
+            (error (display-warning 'my (format "%s не установлен: %S" pkg err)))))))
     ;; Зависимости свежего org-roam (только при его первой установке):
     ;; magit-section требует transient новее встроенного (по имени built-in не обновляется,
     ;; нужен package-desc из архива), а на Emacs < 29.1 (без встроенного sqlite)
@@ -357,7 +360,6 @@
 ;; C-x <RET> r CHARSET - кодировку буфера изменить
 
 ;;русские буквы автоматически транслируются в соответствующие английские.
-;; TODO это багует в helm-find-file, после нажатия на backspace заменяет одну букву на латиницу
 (defun reverse-input-method (input-method)
   "Build the reverse mapping of single letters from INPUT-METHOD."
   (interactive
@@ -421,7 +423,6 @@
     (corfu-auto t)
     (corfu-auto-delay 0.15)
     :init
-    (setq completion-styles '(basic substring))
     (global-corfu-mode 1)))
 
 (global-unset-key (kbd "C-/"))
@@ -452,7 +453,7 @@
 (my/load "my-org-config")
 (my/load "my-tabbar-config")
 (my/load "my-speedbar-config")
-(my/load "my-helm-config")
+(my/load "my-vertico-config")
 
 ;; Настройки, сохранённые через Customize, перекрывают всё написанное выше.
 (when (file-exists-p custom-file)
