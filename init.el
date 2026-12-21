@@ -459,6 +459,7 @@
 (my/load "my-tab-line-config")
 (my/load "my-speedbar-config")
 (my/load "my-vertico-config")
+(my/load "my-windows-config")
 
 ;; Настройки, сохранённые через Customize, перекрывают всё написанное выше.
 (when (file-exists-p custom-file)

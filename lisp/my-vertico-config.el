@@ -2,6 +2,25 @@
 ;; orderless ищет по словам в любом порядке, marginalia добавляет пояснения к кандидатам.
 ;; На Emacs < 29.1 стоят последние совместимые версии (my/package-pins в init.el).
 
+;; <f2> -- только открытые файлы (без служебных буферов), с предпросмотром;
+;; <S-f2> и C-x C-b -- всё: буферы + последние файлы + закладки.
+(defvar my/consult-source-file-buffer
+  `(:name "Файл"
+    :narrow ?f
+    :category buffer
+    :face consult-buffer
+    :history buffer-name-history
+    :state ,#'consult--buffer-state
+    :default t
+    :items ,(lambda ()
+              (delq nil (mapcar (lambda (b) (when (buffer-file-name b) (buffer-name b))) (buffer-list)))))
+  "Источник consult: открытые файлы.")
+
+(defun my/file-buffers ()
+  "Переключиться на один из открытых файлов."
+  (interactive)
+  (consult-buffer '(my/consult-source-file-buffer)))
+
 (when (package-installed-p 'vertico)
   (use-package vertico
     :ensure t
@@ -35,6 +54,6 @@
   (use-package consult
     :ensure t
     :bind (("C-x C-b" . consult-buffer)
-           ([f2] . consult-buffer)
-           ("C-S-v" . consult-yank-pop)
-           ([remap yank-pop] . consult-yank-pop))))
+           ([f2] . my/file-buffers)
+           ([S-f2] . consult-buffer)
+           ("C-S-v" . consult-yank-pop))))

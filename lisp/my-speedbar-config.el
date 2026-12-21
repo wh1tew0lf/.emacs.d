@@ -1,12 +1,9 @@
 ;; speedbar грузится при первом обращении (C-c s), а не на старте.
-;; Окно speedbar закрепляется: файлы через C-x C-f в нём не открываются.
 (defun my/speedbar-toggle ()
   "Показать/спрятать панель файлов слева."
   (interactive)
   (require 'sr-speedbar)
-  (sr-speedbar-toggle)
-  (when (and (bound-and-true-p sr-speedbar-window) (window-live-p sr-speedbar-window))
-    (set-window-dedicated-p sr-speedbar-window t)))
+  (sr-speedbar-toggle))
 
 (defun my/speedbar-refresh-off ()
   "Выключить автообновление панели файлов."
