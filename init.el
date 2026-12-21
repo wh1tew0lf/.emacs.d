@@ -1,38 +1,70 @@
+;; Настройки конкретной машины (путь к zettelkasten, шрифт) лежат в local.el и не находятся в git.
+;; Шаблон — local.el.example. При первом запуске Emacs предложит создать local.el
+;; (или M-x my/local-file-create). Настройки из Customize пишутся в custom.el.
+(add-to-list 'load-path (expand-file-name "lisp" user-emacs-directory))
+(setq custom-file (expand-file-name "custom.el" user-emacs-directory))
+
+(defconst my/local-file (expand-file-name "local.el" user-emacs-directory))
+(defconst my/local-template (expand-file-name "local.el.example" user-emacs-directory))
+
+(defvar my-zettel-dir (expand-file-name "~/Documents/zettelkasten/")
+  "Путь до папки с zettelkasten.")
+
+(defvar my-font "Ubuntu Mono"
+  "Шрифт по умолчанию.")
+(defvar my-font-height 160
+  "Высота шрифта по умолчанию.")
+
+;; Что спрашивать при создании local.el: (ЗАГЛУШКА-В-ШАБЛОНЕ "приглашение" переменная-со-значением-по-умолчанию тип)
+(defconst my/local-prompts
+  '(("MY-ZETTEL-DIR" "Каталог с zettelkasten" my-zettel-dir directory)))
+
+(defun my/local-file-create ()
+  "Создать `my/local-file' из `my/local-template', спросив значения переменных."
+  (interactive)
+  (when (or (not (file-exists-p my/local-file))
+            (y-or-n-p (format "%s уже существует. Перезаписать? " my/local-file)))
+    (let ((content (with-temp-buffer
+                     (insert-file-contents my/local-template)
+                     (buffer-string))))
+      (dolist (spec my/local-prompts)
+        (let* ((prompt (format "%s: " (nth 1 spec)))
+               (default (symbol-value (nth 2 spec)))
+               (input (if (eq (nth 3 spec) 'directory)
+                          (read-directory-name prompt default default)
+                        (read-string prompt default)))
+               (value (cond ((string-empty-p input) default)
+                            ((eq (nth 3 spec) 'directory) (expand-file-name input))
+                            (t input))))
+          (setq content
+                (replace-regexp-in-string
+                 (regexp-quote (format "%%%%%s%%%%" (nth 0 spec)))
+                 (substring (prin1-to-string value) 1 -1)
+                 content t t))))
+      (with-temp-file my/local-file (insert content))
+      (message "Создан %s" my/local-file))))
+
+(defun my/local-file-ensure ()
+  "Предложить создать `my/local-file', если его ещё нет."
+  (unless (or noninteractive (daemonp) (file-exists-p my/local-file))
+    (when (and (file-exists-p my/local-template)
+               (y-or-n-p (format "Файл %s не найден. Создать его? " my/local-file)))
+      (my/local-file-create))))
+
+(my/local-file-ensure)
+(load my/local-file 'noerror 'nomessage)
+
 (require 'color-theme)
 (color-theme-initialize)
 (color-theme-my-test)
 (put 'narrow-to-region 'disabled nil)
-(custom-set-variables
- ;; custom-set-variables was added by Custom.
- ;; If you edit it by hand, you could mess it up, so be careful.
- ;; Your init file should contain only one such instance.
- ;; If there is more than one, they won't work right.
- '(ac-comphist-file
-   (expand-file-name
-    (concat
-     (if
-	 (boundp
-	  (quote user-emacs-directory))
-	 user-emacs-directory "~/.emacs.d/")
-     "/my-ac-comphist.dat")))
- '(column-number-mode t)
- '(default-input-method "russian-computer")
- '(display-time-mode t)
- '(ede-project-directories (quote nil))
- '(package-selected-packages (quote (use-package vlf)))
- '(speedbar-show-unknown-files t)
- '(sr-speedbar-right-side nil)
- '(tabbar-separator (quote (0.2)))
- '(tool-bar-mode nil))
-(custom-set-faces
- ;; custom-set-faces was added by Custom.
- ;; If you edit it by hand, you could mess it up, so be careful.
- ;; Your init file should contain only one such instance.
- ;; If there is more than one, they won't work right.
- )
+(column-number-mode 1)
+(display-time-mode 1)
+
 
 
 (set-language-environment 'utf-8)
+(setq default-input-method "russian-computer") ; set-language-environment сбрасывает его в rfc1345
 ;(setq slime-net-coding-system 'utf-8-unix)
 (setq lisp-lambda-list-keyword-parameter-alignment t)
 (setq lisp-lambda-list-keyword-alignment t)
@@ -113,7 +145,8 @@
 
 (define-key global-map (kbd "<S-down-mouse-1>") 'mouse-save-then-kill)
 
-(set-face-attribute 'default nil :font "Ubuntu Mono" :height 160)
+(when (and (display-graphic-p) (find-font (font-spec :name my-font)))
+  (set-face-attribute 'default nil :font my-font :height my-font-height))
 
 ;; TlwgTypewriter
 ;; Ubuntu Mono
@@ -357,6 +390,7 @@
 
 (require 'auto-complete-config)
 (add-to-list 'ac-dictionary-directories "~/.emacs.d/ac-dict")
+(setq ac-comphist-file (expand-file-name "my-ac-comphist.dat" user-emacs-directory))
 (ac-config-default)
 (setq ac-menu-height 20)
 
@@ -404,3 +438,7 @@
 (load-file (expand-file-name "~/.emacs.d/lisp/my-tabbar-config.el"))
 (load-file (expand-file-name "~/.emacs.d/lisp/my-speedbar-config.el"))
 (load-file (expand-file-name "~/.emacs.d/lisp/my-helm-config.el"))
+
+;; Настройки, сохранённые через Customize, перекрывают всё написанное выше.
+(when (file-exists-p custom-file)
+  (load custom-file 'noerror 'nomessage))

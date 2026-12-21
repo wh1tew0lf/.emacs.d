@@ -6,14 +6,12 @@
 				   (set 'speedbar-update-flag nil)
 				   (sr-speedbar-refresh-turn-off)))
 
-(custom-set-variables
- '(sr-speedbar-right-side nil)
- '(speedbar-show-unknown-files t))
-
-(setq speedbar-mode-hook '(lambda ()
-			    (interactive)
-			    (sr-speedbar-refresh-turn-off)
-			    (setq speedbar-update-flag nil)))
+(setq sr-speedbar-right-side nil
+      speedbar-show-unknown-files t
+      speedbar-mode-hook (lambda ()
+                           (interactive)
+                           (sr-speedbar-refresh-turn-off)
+                           (setq speedbar-update-flag nil)))
 ;; speedbar settings
 (setq speedbar-directory-unshown-regexp "^\\(CVS\\|RCS\\|SCCS\\|\\.\\.*$\\)\\'")
 

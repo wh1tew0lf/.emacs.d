@@ -1,0 +1,10 @@
+;;; local.el.example --- настройки конкретной машины -*- lexical-binding: t; -*-
+;; Копия этого файла local.el не находится в git: на каждой машине он свой.
+;; Создаётся мастером при первом запуске (или M-x my/local-file-create).
+;; Значения вида %%ИМЯ%% заполняются мастером по списку my/local-prompts в init.el.
+
+(setq my-zettel-dir "%%MY-ZETTEL-DIR%%")
+
+;; Шрифт: раскомментируйте и поправьте под машину (например, мельче на нетбуке).
+;; (setq my-font "Ubuntu Mono"
+;;       my-font-height 140)

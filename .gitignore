@@ -44,3 +44,8 @@ ido.last
 bookmarks
 network-security.data
 org-roam.db
+
+# Машинозависимые файлы
+/local.el
+/custom.el
+/eln-cache/
