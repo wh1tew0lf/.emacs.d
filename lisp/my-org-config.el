@@ -90,7 +90,8 @@
 (with-eval-after-load 'org
   (define-key org-mode-map (kbd "C-c A") #'my-org-archive-safe)
   (define-key org-mode-map (kbd "C-c D") #'my-org-archive-done)
-  (define-key org-mode-map (kbd "C-c S") #'my/org-toggle-someday))
+  ;; C-; -- на русской раскладке Ctrl+ж (перекладывается через reverse-input-method)
+  (define-key org-mode-map (kbd "C-;") #'my/org-toggle-someday))
 
 ;; S в agenda была занята восходом/закатом (M-x org-agenda-sunrise-sunset)
 (with-eval-after-load 'org-agenda
