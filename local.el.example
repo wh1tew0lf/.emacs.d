@@ -8,3 +8,7 @@
 ;; Шрифт: раскомментируйте и поправьте под машину (например, мельче на нетбуке).
 ;; (setq my-font "Ubuntu Mono"
 ;;       my-font-height 140)
+
+;; Если Emacs запускается иконкой из меню и не видит ваших программ
+;; (M-x compile, grep, блоки кода в org) -- добавьте нужные каталоги в PATH.
+;; (setq exec-path (append '("~/.local/bin") exec-path))

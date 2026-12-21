@@ -65,7 +65,7 @@
 ;; На новой машине при первом запуске доставить всё нужное (нужна сеть), дальше сеть не нужна.
 (defvar my/packages
   '(use-package corfu helm tabbar sr-speedbar multiple-cursors highlight dedicated
-    markdown-mode exec-path-from-shell org-roam))
+    markdown-mode org-roam))
 ;; Свежий corfu требует Emacs 29.1, а старых версий в MELPA/GNU ELPA нет:
 ;; на более старых Emacs ставим последнюю совместимую одним файлом из репозитория.
 (defconst my/corfu-pinned-version "2.2")
@@ -353,10 +353,11 @@
 	    (set-face-background ediff-current-diff-face-B "red")
 	    (make-face-italic ediff-current-diff-face-B)))
 
-(require 'tramp)
-(setq tramp-default-method "ssh")
+;; /remotehost:filename  RET (or /method:user@remotehost:filename)
+;; tramp грузится только когда он реально понадобится
+(with-eval-after-load 'tramp
+  (setq tramp-default-method "ssh"))
 (setq password-cache-expiry nil)
-;;/remotehost:filename  RET (or /method:user@remotehost:filename)
 
 (require 'multiple-cursors)
 (global-unset-key (kbd "M-m"))

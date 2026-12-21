@@ -39,9 +39,6 @@
  'org-babel-load-languages
  '((emacs-lisp . t)))
 
-(when (memq window-system '(mac ns x))
-  (exec-path-from-shell-initialize))
-
 (setq org-agenda-start-on-weekday 1) ;; Start from Monday
 (setq calendar-week-start-day 1) ;; Start from Monday
 (setq org-log-done 'time) ;; use TODO="DONE"&CLOSED>="<-1w>"
@@ -58,10 +55,9 @@
  :ensure t
  :init
  (setq org-roam-v2-ack t)
- :custom
- (org-roam-directory my-zettel-dir)
- (org-roam-complete-everywhere)
- :bind (("C-c n l" . org-roam-buffer-toggle)
+  :custom
+  (org-roam-directory my-zettel-dir)
+  :bind (("C-c n l" . org-roam-buffer-toggle)
 	("C-c n f" . org-roam-node-find)
 	("C-c n i" . org-roam-node-insert)
 	:map org-mode-map
