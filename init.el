@@ -124,7 +124,7 @@
 ;; На новой машине при первом запуске доставить всё нужное (нужна сеть), дальше сеть не нужна.
 (defvar my/packages
   '(use-package vertico consult orderless marginalia corfu sr-speedbar
-    multiple-cursors highlight dedicated markdown-mode org-roam))
+    multiple-cursors highlight markdown-mode org-roam))
 ;; Свежие версии этих пакетов требуют Emacs 29.1, а старых в MELPA/GNU ELPA нет:
 ;; на более старых Emacs ставим последние совместимые одним файлом из репозитория.
 ;; (пакет . "последняя версия для Emacs 28.1")
@@ -331,8 +331,13 @@
 (global-set-key (kbd "M-.") 'find-current-tag)
 
 (global-unset-key (kbd "C-$"))
-(require 'dedicated)
-(global-set-key (kbd "C-$") 'dedicated-mode)
+;; Закреплённое окно не даёт открывать в себе другие буферы (например, для панели файлов).
+(defun my/toggle-window-dedicated ()
+  "Запретить/разрешить открывать другие буферы в текущем окне."
+  (interactive)
+  (set-window-dedicated-p (selected-window) (not (window-dedicated-p (selected-window))))
+  (message "Окно %s" (if (window-dedicated-p) "закреплено" "закрепление снято")))
+(global-set-key (kbd "C-$") #'my/toggle-window-dedicated)
 
 (global-unset-key (kbd "C-b"))
 (global-set-key (kbd "C-b") 'list-bookmarks)
