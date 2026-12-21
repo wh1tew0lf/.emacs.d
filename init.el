@@ -66,14 +66,40 @@
 (defvar my/packages
   '(use-package corfu helm tabbar sr-speedbar multiple-cursors highlight dedicated
     markdown-mode exec-path-from-shell org-roam))
+;; Свежий corfu требует Emacs 29.1, а старых версий в MELPA/GNU ELPA нет:
+;; на более старых Emacs ставим последнюю совместимую одним файлом из репозитория.
+(defconst my/corfu-pinned-version "2.2")
+
+(defun my/package-install-corfu-pinned ()
+  "Установить corfu версии `my/corfu-pinned-version' из репозитория."
+  (let ((file (expand-file-name (format "corfu-%s.el" my/corfu-pinned-version) temporary-file-directory)))
+    (url-copy-file (format "https://raw.githubusercontent.com/minad/corfu/%s/corfu.el" my/corfu-pinned-version)
+                   file t)
+    (package-install-file file)))
+
 (let (missing)
   (dolist (pkg my/packages)
     (unless (package-installed-p pkg)
       (push pkg missing)))
   (when missing
     (package-refresh-contents)
-    (dolist (pkg (nreverse missing))
-      (package-install pkg))))
+    (dolist (pkg (reverse missing))
+      (if (not (and (eq pkg 'corfu) (version< emacs-version "29.1")))
+          (package-install pkg)
+        ;; Если не получилось -- конфиг работает и без corfu (дополнение в *Completions*)
+        (condition-case err
+            (my/package-install-corfu-pinned)
+          (error (display-warning 'my (format "corfu не установлен: %S" err))))))
+    ;; Зависимости свежего org-roam (только при его первой установке):
+    ;; magit-section требует transient новее встроенного (по имени built-in не обновляется,
+    ;; нужен package-desc из архива), а на Emacs < 29.1 (без встроенного sqlite)
+    ;; emacsql работает только через модуль sqlite3.
+    (when (memq 'org-roam missing)
+      (unless (package-installed-p 'transient '(0 13))
+        (package-install (cadr (assq 'transient package-archive-contents))))
+      (when (and (version< emacs-version "29.1")
+                 (not (package-installed-p 'sqlite3)))
+        (package-install 'sqlite3)))))
 
 ;; Тема: lisp/themes/my-theme.el. Другая тема -- M-x load-theme, затем заменить строку ниже.
 (add-to-list 'custom-theme-load-path (expand-file-name "lisp/themes" user-emacs-directory))
@@ -341,14 +367,15 @@
 
 ;; Дополнение через completion-at-point (org-roam: внутри [[...; M-/ -- слова из открытых буферов)
 ;; с выпадающим списком corfu. auto-complete удалён.
-(use-package corfu
-  :ensure t
-  :custom
-  (corfu-auto t)
-  (corfu-auto-delay 0.15)
-  :init
-  (setq completion-styles '(basic substring))
-  (global-corfu-mode 1))
+(when (package-installed-p 'corfu)
+  (use-package corfu
+    :ensure t
+    :custom
+    (corfu-auto t)
+    (corfu-auto-delay 0.15)
+    :init
+    (setq completion-styles '(basic substring))
+    (global-corfu-mode 1)))
 
 (global-unset-key (kbd "C-/"))
 (global-set-key (kbd "C-/") 'comment-line)
