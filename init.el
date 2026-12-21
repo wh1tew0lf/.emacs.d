@@ -1,8 +1,17 @@
+;; Реже собирать мусор (по умолчанию 800 КБ): меньше пауз на больших org-буферах.
+(setq gc-cons-threshold (* 16 1024 1024))
+
 ;; Настройки конкретной машины (путь к zettelkasten, шрифт) лежат в local.el и не находятся в git.
 ;; Шаблон — local.el.example. При первом запуске Emacs предложит создать local.el
 ;; (или M-x my/local-file-create). Настройки из Customize пишутся в custom.el.
 (add-to-list 'load-path (expand-file-name "lisp" user-emacs-directory))
+;; Из пары .el/.elc грузить более новый (иначе молча ездит устаревший .elc).
+(setq load-prefer-newer t)
 (setq custom-file (expand-file-name "custom.el" user-emacs-directory))
+
+(defun my/load (name)
+  "Загрузить lisp/NAME (свежий из .elc/.el)."
+  (load (expand-file-name (concat "lisp/" name) user-emacs-directory) nil t))
 
 (defconst my/local-file (expand-file-name "local.el" user-emacs-directory))
 (defconst my/local-template (expand-file-name "local.el.example" user-emacs-directory))
@@ -112,48 +121,34 @@
 
 (set-language-environment 'utf-8)
 (setq default-input-method "russian-computer") ; set-language-environment сбрасывает его в rfc1345
-;(setq slime-net-coding-system 'utf-8-unix)
-(setq lisp-lambda-list-keyword-parameter-alignment t)
-(setq lisp-lambda-list-keyword-alignment t)
-(setq common-lisp-style-default 'modern)
 (cua-mode t)
-(setq x-select-enable-clipboard t) ;;Общий с ОС буфер обмена:
+(setq select-enable-clipboard t)	;;Общий с ОС буфер обмена:
 (tooltip-mode      -1)
 (menu-bar-mode     -1)				;; отключаем графическое меню
 (tool-bar-mode     -1)				;; отключаем tool-bar
 ;(scroll-bar-mode   -1)				;; отключаем полосу прокрутки
 (blink-cursor-mode -1)				;; курсор не мигает
 (setq use-dialog-box     nil)		;; никаких графических диалогов и окон - все через минибуфер
-(setq redisplay-dont-pause t)		;; лучшая отрисовка буфера
 (setq ring-bell-function 'ignore)	;; отключить звуковой сигнал
 (delete-selection-mode t)			;; возможность удалить выделенный текст при вводе поверх
 (electric-pair-mode    1)			;; автозакрытие {},[],() с переводом курсора внутрь скобок
 (electric-indent-mode -1)			;; отключить индентацию  electric-indent-mod'ом
 (setq inhibit-startup-message t)
 (fset 'yes-or-no-p 'y-or-n-p)
-(setq default-tab-width 4)
 (setq make-backup-files nil)
 
-;; Чтобы отлаживать если что-то не так работает
-(setq debug-on-quit t)
-(setq debug-on-error t)
+;; Для отладки: включить, чтобы любая ошибка открывала отладчик.
+;; (setq debug-on-quit t)
+;; (setq debug-on-error t)
 
 (set-default 'truncate-lines t)
-
-(setq ns-pop-up-frames nil)
 
 (fringe-mode 4)						;; make the fringe thinner (default is 8 in pixels)
 (show-paren-mode 1)
 (setq show-paren-style 'expression)
 (global-hl-line-mode t)
-(setq search-highlight        t)
-(setq query-replace-highlight t)
 
-;; Require my functions file
-(if (not (file-exists-p (expand-file-name "~/.emacs.d/lisp/my-functions.elc")))
-    (byte-compile-file (expand-file-name "~/.emacs.d/lisp/my-functions.el")))
-(load-file (expand-file-name "~/.emacs.d/lisp/my-functions.elc"))
-
+(my/load "my-functions")
 (global-set-key (kbd "C-S-<down>") 'my-duplicate-block-after)
 (global-set-key (kbd "C-S-<up>") 'my-duplicate-block-before)
 (global-unset-key (kbd "C-d"))
@@ -403,10 +398,10 @@
 (setq scroll-conservatively 10000)
 (setq scroll-margin 1)
 
-(load-file (expand-file-name "~/.emacs.d/lisp/my-org-config.el"))
-(load-file (expand-file-name "~/.emacs.d/lisp/my-tabbar-config.el"))
-(load-file (expand-file-name "~/.emacs.d/lisp/my-speedbar-config.el"))
-(load-file (expand-file-name "~/.emacs.d/lisp/my-helm-config.el"))
+(my/load "my-org-config")
+(my/load "my-tabbar-config")
+(my/load "my-speedbar-config")
+(my/load "my-helm-config")
 
 ;; Настройки, сохранённые через Customize, перекрывают всё написанное выше.
 (when (file-exists-p custom-file)
