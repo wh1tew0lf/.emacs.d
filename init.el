@@ -228,6 +228,7 @@
 (global-unset-key (kbd "C-x C-S-t"))
 (global-set-key (kbd "C-x C-S-t") 'hlt-unhighlight-symbol)
 
+(setq-default tab-width 4)
 (setq tab-stop-list (number-sequence 4 120 4))
 
 ;;Поиск и замена
@@ -337,7 +338,7 @@
 			      (interactive)
 			      (kill-buffer)))
 
-(setq default-major-mode 'text-mode)
+(setq major-mode 'text-mode)
 
 (global-set-key (kbd "<f9>") 'compile)
 (global-set-key [f11] 'toggle-fullscreen)
