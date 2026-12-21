@@ -75,9 +75,9 @@
     (dolist (pkg (nreverse missing))
       (package-install pkg))))
 
-(require 'color-theme)
-(color-theme-initialize)
-(color-theme-my-test)
+;; Тема: lisp/themes/my-theme.el. Другая тема -- M-x load-theme, затем заменить строку ниже.
+(add-to-list 'custom-theme-load-path (expand-file-name "lisp/themes" user-emacs-directory))
+(load-theme 'my t)
 (put 'narrow-to-region 'disabled nil)
 (column-number-mode 1)
 (display-time-mode 1)
@@ -136,14 +136,6 @@
 (global-set-key (kbd "M-<up>") 'my-move-block-up)
 (global-set-key (kbd "M-d") 'my-kill-region)
 (global-set-key (kbd "C-S-d") 'my-kill-region)
-
-;; Compile themes file
-(if (not (file-exists-p (expand-file-name "~/.emacs.d/lisp/color-theme.elc")))
-    (byte-compile-file (expand-file-name "~/.emacs.d/lisp/color-theme.el")))
-
-;; Compile themes file
-(if (not (file-exists-p (expand-file-name "~/.emacs.d/lisp/themes/color-theme-library.elc")))
-    (byte-compile-file (expand-file-name "~/.emacs.d/lisp/themes/color-theme-library.el")))
 
 (add-to-list 'write-file-functions 'untabify-current-buffer)
 (add-to-list 'write-file-functions 'delete-trailing-whitespace)
