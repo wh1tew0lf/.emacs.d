@@ -53,6 +53,9 @@
     (org-map-entries
      (lambda ()
        (org-cut-subtree)
+       ;; строки съехали вверх: продолжать поиск с текущей точки, иначе каждая
+       ;; вторая подряд идущая задача пропускается
+       (setq org-map-continue-from (point))
        (with-current-buffer (find-file-noselect my-org-someday-file)
          (goto-char (point-min))
          (if (re-search-forward (concat "^\\*[ \t]+" (regexp-quote my-org-someday-heading) "[ \t]*$") nil t)
