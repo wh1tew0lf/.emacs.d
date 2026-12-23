@@ -4,17 +4,34 @@
   
 (defvar my-org-inbox-file (my-org-file "20240103192239-список_входящего.org"))
 (defvar my-org-tasks-file (my-org-file "20240103192301-список_задач.org"))
+(defvar my-org-recurring-file (my-org-file "20261223183837-повторяющиеся_задачи.org"))
+(defvar my-org-books-file (my-org-file "20261223183752-список_книг.org"))
 (defvar my-org-someday-file (my-org-file "20261220165752-когда_нибудь.org"))
 (setq org-archive-location (my-org-file "20261220170825-архив_задач.org::datetree/"))
 
-(setq org-agenda-files (list my-org-tasks-file my-org-inbox-file))
-                             
+;; Файлы списков: agenda показывает их задачи, C-c C-w предлагает их как цели,
+;; C-c D и C-u C-; обрабатывают их все сразу.
+;; Файл может ещё не приехать по Syncthing на другую машину -- тогда он молча пропускается.
+(setq org-agenda-files
+      (list my-org-tasks-file my-org-inbox-file my-org-recurring-file my-org-books-file)
+      org-agenda-skip-unavailable-files t)
+
 (setq org-refile-targets `((org-agenda-files :maxlevel . 2)
-        (,my-org-someday-file :maxlevel . 1))
+         (,my-org-someday-file :maxlevel . 1))
       org-refile-use-outline-path 'file
       org-outline-path-complete-in-steps nil
       org-refile-allow-creating-parent-nodes 'confirm)
-      
+
+(defun my-org-list-files ()
+  "Файлы списков; плюс текущий файл, если это org-файл вне списков."
+  (let ((files (seq-filter #'file-exists-p org-agenda-files))
+        (current (and (derived-mode-p 'org-mode) (buffer-file-name))))
+    (if (and current
+             (not (member (file-truename current)
+                          (mapcar #'file-truename files))))
+        (append files (list current))
+      files)))
+
 (defun my-org-archive-safe ()
   "Архивировать поддерево, только если внутри нет незакрытых задач."
   (interactive)
@@ -22,14 +39,29 @@
     (call-interactively #'org-archive-subtree)))
 
 (defun my-org-archive-done ()
-  "Архивировать все DONE в текущем файле."
+  "Архивировать все DONE во всех файлах списков (и в текущем org-файле)."
   (interactive)
-  (org-map-entries
-   (lambda ()
-     (org-archive-subtree)
-     (setq org-map-continue-from
-           (org-element-property :begin (org-element-at-point))))
-    "/DONE" 'file))
+  (let ((total 0)
+        ;; не трогать буфер обмена и историю kill-ring
+        (kill-ring (list ""))
+        (kill-ring-yank-pointer nil)
+        (interprogram-cut-function nil)
+        (interprogram-paste-function nil))
+    (setq kill-ring-yank-pointer kill-ring)
+    (dolist (file (my-org-list-files))
+      (with-current-buffer (find-file-noselect file)
+        (let ((n 0))
+          (org-map-entries
+           (lambda ()
+             (org-archive-subtree)
+             (setq n (1+ n))
+             (setq org-map-continue-from
+                   (org-element-property :begin (org-element-at-point))))
+           "/DONE" 'file)
+          (when (> n 0)
+            (save-buffer))
+          (setq total (+ total n)))))
+    (message "Заархивировано: %d" total)))
 
 (defconst my-org-someday-heading "Когда-нибудь"
   "Заголовок в файле «когда_нибудь», под которым лежат отложенные задачи.")
@@ -38,41 +70,55 @@
   "Перевести задачу в состояние STATE (или обратно в TODO, если оно уже такое)."
   (org-todo (if (equal (org-get-todo-state) state) "TODO" state)))
 
+(defun my-org-paste-someday (target)
+  "Вставить вырезанное поддерево в буфер TARGET под заголовок `my-org-someday-heading'."
+  (with-current-buffer target
+    (goto-char (point-min))
+    (if (re-search-forward
+         (concat "^\\*[ \t]+" (regexp-quote my-org-someday-heading) "[ \t]*$") nil t)
+        (org-end-of-subtree t t)
+      (goto-char (point-max)))
+    (org-paste-subtree 2)))
+
 (defun my-org-move-someday ()
-  "Перенести все SOMEDAY из текущего файла в «когда_нибудь» (под заголовок `my-org-someday-heading')."
+  "Перенести все SOMEDAY из файлов списков (и текущего org-файла) в «когда_нибудь»."
   (interactive)
   (unless (file-exists-p my-org-someday-file)
     (error "Нет файла %s" my-org-someday-file))
   (let ((moved 0)
+        (target (find-file-noselect my-org-someday-file))
         ;; не трогать буфер обмена и историю kill-ring
         (kill-ring (list ""))
         (kill-ring-yank-pointer nil)
         (interprogram-cut-function nil)
         (interprogram-paste-function nil))
     (setq kill-ring-yank-pointer kill-ring)
-    (org-map-entries
-     (lambda ()
-       (org-cut-subtree)
-       ;; строки съехали вверх: продолжать поиск с текущей точки, иначе каждая
-       ;; вторая подряд идущая задача пропускается
-       (setq org-map-continue-from (point))
-       (with-current-buffer (find-file-noselect my-org-someday-file)
-         (goto-char (point-min))
-         (if (re-search-forward (concat "^\\*[ \t]+" (regexp-quote my-org-someday-heading) "[ \t]*$") nil t)
-             (org-end-of-subtree t t)
-           (goto-char (point-max)))
-         (org-paste-subtree 2))
-       (setq moved (1+ moved)))
-     ;; соответствие -- только статус, а не слово SOMEDAY в тексте заголовка
-     "TODO=\"SOMEDAY\"" 'file)
+    (dolist (file (my-org-list-files))
+      ;; сам «когда_нибудь» не обрабатываем, иначе перенос зациклится
+      (unless (equal (and (file-exists-p file) (file-truename file))
+                     (file-truename my-org-someday-file))
+        (with-current-buffer (find-file-noselect file)
+          (let ((n 0))
+            (org-map-entries
+             (lambda ()
+               (org-cut-subtree)
+               ;; строки съехали вверх: продолжать поиск с текущей точки, иначе каждая
+               ;; вторая подряд идущая задача пропускается
+               (setq org-map-continue-from (point))
+               (my-org-paste-someday target)
+               (setq n (1+ n)))
+             ;; соответствие -- только статус, а не слово SOMEDAY в тексте заголовка
+             "TODO=\"SOMEDAY\"" 'file)
+            (when (> n 0)
+              (save-buffer)
+              (setq moved (+ moved n)))))))
     (when (> moved 0)
-      (save-buffer)
-      (with-current-buffer (find-file-noselect my-org-someday-file) (save-buffer)))
+      (with-current-buffer target (save-buffer)))
     (message "Перенесено в «когда_нибудь»: %d" moved)))
 
 (defun my/org-toggle-someday ()
   "Перевести задачу в SOMEDAY (повторно -- обратно в TODO).
-С C-u -- перенести все SOMEDAY текущего файла в «когда_нибудь»."
+С C-u -- перенести все SOMEDAY из файлов списков в «когда_нибудь»."
   (interactive)
   (if current-prefix-arg
       (my-org-move-someday)
